@@ -16,9 +16,12 @@ module.exports = async (req, res) => {
   const query = (params.get('query') || '').trim().slice(0, 100);
   const page = Math.min(50, Math.max(1, parseInt(params.get('page'), 10) || 1));
   if (!query) return send(res, 400, { error: 'NO_QUERY' });
+  const size = Math.min(20, Math.max(1, parseInt(params.get('size'), 10) || 20));
+  const target = ['title', 'person', 'publisher', 'isbn'].includes(params.get('target')) ? params.get('target') : '';
 
   try {
-    const url = `https://dapi.kakao.com/v3/search/book?query=${encodeURIComponent(query)}&size=20&page=${page}`;
+    const url = `https://dapi.kakao.com/v3/search/book?query=${encodeURIComponent(query)}&size=${size}&page=${page}`
+      + (target ? `&target=${target}` : '');
     const r = await fetch(url, { headers: { Authorization: `KakaoAK ${key}` } });
     if (!r.ok) return send(res, r.status === 401 || r.status === 403 ? 500 : 502, { error: `KAKAO_${r.status}` });
     const j = await r.json();

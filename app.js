@@ -188,8 +188,209 @@
     toast(`『${b.title}』을(를) ${state.addMonth}월에 담았어요`);
   });
 
+  // ───────── 북적북적 CSV 가져오기 ─────────
+  // 파일은 브라우저 안에서만 읽어요. 서버로는 책 제목 검색 요청만 나가요.
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', quoted = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+        } else field += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((v) => v.trim()));
+  }
+
+  async function readFileText(file) {
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder('utf-8').decode(buf);
+    if (text.includes('�')) {
+      try { text = new TextDecoder('euc-kr').decode(buf); } catch (e) { /* utf-8 그대로 */ }
+    }
+    return text;
+  }
+
+  const norm = (s) => String(s || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^0-9a-z가-힣]/g, '');
+  // "채식주의자 (리마스터판) - 2024 노벨문학상 수상작가" → "채식주의자"
+  const baseTitle = (t) => t.replace(/\s*[([].*?[)\]]\s*/g, ' ').split(/\s+-\s+/)[0].trim() || t.trim();
+
+  // "옌롄커 저/김태성 역", "서미애,송시우 저", "서머싯 몸, 안진환" 같은 저자 칸 정리
+  function csvAuthors(raw) {
+    const parts = String(raw || '').split('/').map((p) => p.trim()).filter(Boolean);
+    const main = parts.find((p) => !/\s역$/.test(p)) || parts[0] || '';
+    return main.replace(/\s*(공저|저|지음|글)$/, '').split(',').map((a) => a.trim()).filter(Boolean);
+  }
+
+  async function matchRow(r) {
+    const q = baseTitle(r.title);
+    try {
+      const res = await fetch(`/api/search?target=title&size=10&query=${encodeURIComponent(q)}`);
+      if (!res.ok) return null;
+      const docs = (await res.json()).documents || [];
+      const nt = norm(q), np = norm(r.publisher), na = r.authors.map(norm);
+      let best = null, bestScore = 0;
+      for (const d of docs) {
+        const dt = norm(baseTitle(d.title));
+        let s;
+        if (dt === nt) s = 4;
+        else if (dt.includes(nt) || nt.includes(dt)) s = 2;
+        else continue;
+        if (np && norm(d.publisher) === np) s += 3;
+        if ((d.authors || []).some((a) => na.includes(norm(a)))) s += 2;
+        if (d.thumbnail) s += 1;
+        if (s > bestScore) { best = d; bestScore = s; }
+      }
+      return best;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function makeImportBook(r, doc) {
+    const base = doc ? toBook(doc) : {
+      id: `bj:${norm(r.title)}`,
+      title: r.title,
+      authors: r.authors,
+      publisher: r.publisher,
+      year: '',
+      price: 0,
+      cover: '',
+      origin: guessOrigin({ authors: r.authors, translators: /\s역(\s|$)/.test(r.authorRaw) ? ['?'] : [] }),
+    };
+    return { ...base, month: +r.readDate.slice(5, 7), readDate: r.readDate, rating: r.rating, review: r.review, found: !!doc };
+  }
+
+  let importItems = [];
+
+  function importStatus(msg, isErr = false) {
+    $('importStatus').textContent = msg;
+    $('importStatus').classList.toggle('err', isErr);
+  }
+
+  $('csvInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    $('importReview').hidden = true;
+
+    let rows = [];
+    try { rows = parseCSV(await readFileText(file)); } catch (err) { /* 아래에서 안내 */ }
+    const head = (rows[0] || []).map((h) => h.trim());
+    const C = {
+      title: head.indexOf('제목'), author: head.indexOf('저자'), pub: head.indexOf('출판사'),
+      status: head.indexOf('독서상태'), date: head.indexOf('읽은 날짜'), rating: head.indexOf('평점'), review: head.indexOf('한줄평'),
+    };
+    if (C.title < 0 || C.date < 0) {
+      importStatus('북적북적에서 내보낸 CSV 파일이 아닌 것 같아요. 파일을 다시 확인해 주세요.', true);
+      return;
+    }
+    const get = (r, i) => (i >= 0 ? String(r[i] || '').trim() : '');
+    const all = rows.slice(1).map((r) => ({
+      title: get(r, C.title), authorRaw: get(r, C.author), publisher: get(r, C.pub), status: get(r, C.status),
+      readDate: get(r, C.date), rating: parseFloat(get(r, C.rating)) || 0, review: get(r, C.review),
+    })).filter((r) => r.title);
+    const picked = all.filter((r) => r.readDate.startsWith(`${YEAR}-`) && (!r.status || r.status.includes('읽은')));
+    if (!picked.length) {
+      importStatus(`파일에서 ${YEAR}년에 다 읽은 책을 찾지 못했어요.`, true);
+      return;
+    }
+    picked.forEach((r) => { r.authors = csvAuthors(r.authorRaw); });
+
+    $('csvLabel').classList.add('busy');
+    let done = 0, next = 0;
+    const found = new Array(picked.length);
+    const skipped = all.length - picked.length;
+    const progress = () => importStatus(`${YEAR}년에 읽은 책 ${picked.length}권${skipped ? ` (다른 해·읽는 중 ${skipped}권 제외)` : ''} · 표지와 정보 찾는 중… ${done}/${picked.length}`);
+    progress();
+    const worker = async () => {
+      while (next < picked.length) {
+        const i = next++;
+        found[i] = await matchRow(picked[i]);
+        done++;
+        progress();
+      }
+    };
+    await Promise.all(Array.from({ length: 4 }, worker));
+    $('csvLabel').classList.remove('busy');
+
+    importItems = picked.map((r, i) => makeImportBook(r, found[i]));
+    renderImport();
+  });
+
+  function renderImport() {
+    const owned = new Set(state.books.map((b) => b.id));
+    const nFound = importItems.filter((b) => b.found).length;
+    importStatus(`${importItems.length}권 중 ${nFound}권의 표지와 정보를 찾았어요. 확인하고 담아 주세요.`);
+    $('importList').innerHTML = importItems.map((b, i) => {
+      const has = owned.has(b.id);
+      const note = has ? '이미 책장에 있어요' : b.found ? '' : '검색에서 못 찾았어요 · 표지 없이 담겨요';
+      return `<li class="result import-item">
+        <input type="checkbox" class="import-check" data-i="${i}" ${has ? 'disabled' : 'checked'} aria-label="『${esc(b.title)}』 담기">
+        ${thumbHTML(b)}
+        <div class="meta">
+          <div class="title">${esc(b.title)}</div>
+          <div class="sub">${b.month}월 · ${esc(b.authors.join(', '))}${b.rating ? ` · ★${b.rating.toFixed(1)}` : ''}</div>
+          ${note ? `<div class="sub warn">${note}</div>` : ''}
+        </div>
+      </li>`;
+    }).join('');
+    $('importAll').checked = true;
+    $('importReview').hidden = false;
+    updateImportCount();
+  }
+
+  function checkedImports() {
+    return [...document.querySelectorAll('.import-check:checked')].map((c) => importItems[+c.dataset.i]);
+  }
+  function updateImportCount() {
+    const n = checkedImports().length;
+    $('importAdd').disabled = !n;
+    $('importAdd').textContent = n ? `${n}권 담기` : '담을 책을 골라 주세요';
+  }
+
+  $('importList').addEventListener('change', updateImportCount);
+  $('importAll').addEventListener('change', (e) => {
+    document.querySelectorAll('.import-check:not(:disabled)').forEach((c) => { c.checked = e.target.checked; });
+    updateImportCount();
+  });
+  $('importCancel').addEventListener('click', () => {
+    $('importReview').hidden = true;
+    importItems = [];
+    importStatus('');
+  });
+  $('importAdd').addEventListener('click', () => {
+    const owned = new Set(state.books.map((b) => b.id));
+    const now = Date.now();
+    let n = 0;
+    checkedImports().forEach((b, i) => {
+      if (owned.has(b.id)) return;
+      owned.add(b.id);
+      const { found, ...book } = b;
+      state.books.push({ ...book, fav: false, addedAt: now + i });
+      n++;
+    });
+    save();
+    $('importReview').hidden = true;
+    importItems = [];
+    importStatus(`${n}권을 책장에 담았어요.`);
+    renderResults();
+    renderShelf();
+    toast(`${n}권을 책장에 담았어요`);
+  });
+
   // ───────── shelf ─────────
-  const sortedBooks = () => state.books.slice().sort((a, b) => a.month - b.month || a.addedAt - b.addedAt);
+  const sortedBooks = () => state.books.slice().sort((a, b) =>
+    a.month - b.month || (a.readDate || '').localeCompare(b.readDate || '') || a.addedAt - b.addedAt);
 
   function renderShelf() {
     const n = state.books.length;
@@ -286,14 +487,18 @@
     const topAuthor = Object.entries(authorCount).sort((a, b) => b[1] - a[1])[0];
 
     const activeMonths = perMonth.filter(Boolean).length;
-    return { books, perMonth, peak, peakMonths, topAuthor, activeMonths };
+    const rated = books.filter((b) => b.rating > 0);
+    const avgRating = rated.length ? rated.reduce((s, b) => s + b.rating, 0) / rated.length : 0;
+    const maxRating = rated.length ? Math.max(...rated.map((b) => b.rating)) : 0;
+    const topRated = rated.filter((b) => b.rating === maxRating);
+    return { books, perMonth, peak, peakMonths, topAuthor, activeMonths, rated, avgRating, maxRating, topRated };
   }
 
   function buildCard() {
     const s = stats();
     const n = s.books.length;
     const favs = favorites();
-    const feature = favs[0] || s.books[n - 1];
+    const feature = favs[0] || s.topRated[0] || s.books[n - 1];
     const nick = state.nick.trim();
 
     // 월별 막대: 가장 많은 달이 150px 안에 들어가도록 타일 높이 계산
@@ -349,6 +554,9 @@
           <div class="stat"><div class="lbl">독서한 달</div><div class="stat-v">${s.activeMonths} / 12개월</div><div class="stat-s">월평균 ${(n / 12).toFixed(1)}권</div></div>
           <div class="stat"><div class="lbl">첫 책</div><div class="stat-v">${esc(first.title)}</div><div class="stat-s">${first.month}월 · ${esc(first.authors.join(', '))}</div></div>
           <div class="stat"><div class="lbl">마지막 책</div><div class="stat-v">${esc(last.title)}</div><div class="stat-s">${last.month}월 · ${esc(last.authors.join(', '))}</div></div>
+          ${s.rated.length ? `
+          <div class="stat"><div class="lbl">평균 별점</div><div class="stat-v">★ ${s.avgRating.toFixed(1)}</div><div class="stat-s">${s.rated.length}권 평가</div></div>
+          <div class="stat"><div class="lbl">최고 별점</div><div class="stat-v">${esc(s.topRated[0].title)}</div><div class="stat-s">★ ${s.maxRating.toFixed(1)}${s.topRated.length > 1 ? ` · 외 ${s.topRated.length - 1}권` : ''}</div></div>` : ''}
           ${s.topAuthor && s.topAuthor[1] > 1
             ? `<div class="stat wide"><div class="lbl">가장 자주 만난 작가</div><div class="stat-v">${esc(s.topAuthor[0])}</div><div class="stat-s">${s.topAuthor[1]}권</div></div>`
             : ''}
@@ -474,7 +682,7 @@
         ${books.map((b, i) => `
           <div class="rc-line">
             <span>${String(i + 1).padStart(2, '0')}</span>
-            <span><div class="rc-t">${esc(b.title)}</div><div class="rc-a">${esc(b.authors.join(', '))} · ${b.month}월</div></span>
+            <span><div class="rc-t">${esc(b.title)}</div><div class="rc-a">${esc(b.authors.join(', '))} · ${b.month}월${b.rating ? ` · ★${b.rating.toFixed(1)}` : ''}</div></span>
             <span class="rc-p">${b.price ? won(b.price) : '-'}</span>
           </div>`).join('')}
         <hr class="rc-rule">
@@ -483,6 +691,7 @@
         ${(() => { const oc = originCounts(books); return oc.domestic + oc.foreign
           ? `<div class="rc-sum"><span>DOMESTIC / FOREIGN</span><span>${oc.domestic} / ${oc.foreign}</span></div>` : ''; })()}
         <div class="rc-sum"><span>AUTHORS</span><span>${authorRanking(books).length}명</span></div>
+        ${s.rated.length ? `<div class="rc-sum"><span>AVG RATING</span><span>★ ${s.avgRating.toFixed(1)}</span></div>` : ''}
         <div class="rc-sum total"><span>TOTAL</span><span>${won(total)}</span></div>
         ${priced.length < books.length ? `<div class="rc-sum" style="font-size:10px;color:#6e665b"><span>* 정가 정보가 없는 책 ${books.length - priced.length}권 제외</span><span></span></div>` : ''}
         ${favs.length ? `<hr class="rc-rule"><div class="rc-sum" style="margin-bottom:4px"><span>BEST OF ${YEAR}</span><span></span></div>
@@ -533,8 +742,11 @@
     btn.textContent = '이미지 만드는 중…';
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      // 아주 긴 영수증도 휴대폰 브라우저의 캔버스 크기 한도(약 1,600만 화소)를 넘지 않게 배율을 줄여요.
+      const area = target.offsetWidth * target.offsetHeight;
+      const scale = Math.max(1, Math.min(3, Math.sqrt(15e6 / Math.max(1, area))));
       const canvas = await html2canvas(target, {
-        scale: 3,
+        scale,
         useCORS: true,
         backgroundColor: getComputedStyle(target).backgroundColor,
         logging: false,

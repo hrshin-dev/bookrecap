@@ -35,6 +35,26 @@
     </div>
 
     <section class="block">
+      <div class="block-head"><h2>북적북적에서 가져오기</h2></div>
+      <p class="hint">북적북적 앱에서 내보낸 CSV 파일을 올리면 2026년에 다 읽은 책을 읽은 달·별점과 함께 한 번에 담아요.
+        파일은 이 브라우저 안에서만 읽어요.</p>
+      <label id="csvLabel" class="btn file-btn">CSV 파일 고르기
+        <input id="csvInput" type="file" accept=".csv,text/csv">
+      </label>
+      <p id="importStatus" class="status" aria-live="polite"></p>
+      <div id="importReview" hidden>
+        <div class="import-head">
+          <label><input id="importAll" type="checkbox" checked> 전체 선택</label>
+        </div>
+        <ul id="importList" class="results"></ul>
+        <div class="import-actions">
+          <button id="importAdd" type="button" class="btn">담기</button>
+          <button id="importCancel" type="button" class="ghost">취소</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
       <div class="block-head"><h2>책 찾기</h2></div>
 
       <form id="searchForm" class="row search" role="search">
