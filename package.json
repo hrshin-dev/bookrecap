@@ -1,0 +1,11 @@
+{
+  "name": "bookrecap",
+  "private": true,
+  "description": "2026 독서 리캡 — 읽은 책으로 결산 카드와 영수증 만들기",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

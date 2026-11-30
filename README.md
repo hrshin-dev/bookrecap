@@ -25,6 +25,7 @@
 | `app.js` | 검색, 책장, 리캡 카드, 영수증, 이미지 저장 |
 | `api/search.js` | 서버 함수. 키를 붙여 카카오 책 검색을 대신 호출해요. |
 | `api/cover.js` | 서버 함수. 카카오 표지 이미지를 내 사이트 주소로 대신 받아 와요. |
+| `dev-server.js` | 내 컴퓨터에서 실행하는 개발용 서버 (`npm run dev`) |
 | `.env.example` | 로컬 실행용 환경 변수 예시 |
 
 ### 키는 어디에 있나요?
@@ -55,17 +56,18 @@
 
 ## 3. 내 컴퓨터에서 실행해 보기 (선택)
 
-서버 함수가 있어서 `index.html`을 더블클릭하거나 단순한 파일 서버로 열면 검색이 되지 않아요. Vercel CLI로 실행해요.
+`index.html`을 더블클릭해서 열면 책 검색과 가져오기가 동작하지 않아요. 서버 함수(`api/`)가 같이 실행돼야 하기 때문이에요.
+
+1. `.env.example`을 `.env.local`로 복사하고 카카오 REST API 키를 넣어요.
+2. 이 폴더에서 아래 명령을 실행해요. (Node.js 18 이상 필요)
 
 ```bash
-cp .env.example .env.local
+npm run dev
 ```
 
-`.env.local` 에 키를 넣은 다음:
+3. 브라우저에서 http://localhost:3000 을 열어요. 끌 때는 터미널에서 `Ctrl+C`를 눌러요.
 
-```bash
-npx vercel dev
-```
+`dev-server.js`는 내 컴퓨터 실행용이라 Vercel 배포에는 쓰이지 않아요.
 
 ## 참고
 

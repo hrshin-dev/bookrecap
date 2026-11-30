@@ -768,6 +768,7 @@
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('modal').hidden = true; });
 
   // ───────── init ─────────
+  if (location.protocol === 'file:') $('fileNotice').hidden = false;
   renderMonthChips();
   renderShelf();
 })();
