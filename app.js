@@ -395,6 +395,7 @@
   function renderShelf() {
     const n = state.books.length;
     $('shelfCount').textContent = n ? `${n}권` : '';
+    $('resetBtn').hidden = !n;
     const btn = $('makeBtn');
     btn.disabled = !n;
     btn.textContent = n ? `리캡 만들기 (${n}권)` : '책을 담아 주세요';
@@ -457,6 +458,17 @@
     }
     save();
     renderShelf();
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    const n = state.books.length;
+    if (!n) return;
+    if (!window.confirm(`책장의 ${n}권을 모두 비울까요?\n별점·한줄평·올해의 책 표시도 함께 지워지고 되돌릴 수 없어요.`)) return;
+    state.books = [];
+    save();
+    renderResults();
+    renderShelf();
+    toast('책장을 비웠어요');
   });
 
   $('shelf').addEventListener('change', (e) => {
