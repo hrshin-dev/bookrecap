@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 Reading Recap</title>
+  <meta name="description" content="2026년 한 해 동안 읽은 책을 모아 결산 카드와 영수증을 만들어요.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+
+  <!-- ───────── 입력 화면 ───────── -->
+  <section id="edit" class="view">
+    <header class="hero">
+      <svg class="hero-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M6 10c6-2 12-2 18 2v28c-6-4-12-4-18-2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M42 10c-6-2-12-2-18 2v28c6-4 12-4 18-2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>
+      <h1>READING RECAP</h1>
+      <p class="hero-year">2026</p>
+      <p class="hero-lead">2026년, 어떤 책들과 함께하셨나요?<br>읽은 책을 찾아 담고 한 해의 독서를 결산해 보세요.</p>
+    </header>
+
+    <div class="field">
+      <label for="nick">닉네임</label>
+      <input id="nick" type="text" maxlength="20" placeholder="결과지에 표시될 닉네임" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="memo">영수증 메모 (선택)</label>
+      <textarea id="memo" rows="2" maxlength="80" placeholder="비워두면 영수증에 나오지 않아요"></textarea>
+    </div>
+
+    <section class="block">
+      <div class="block-head"><h2>책 찾기</h2></div>
+
+      <form id="searchForm" class="row search" role="search">
+        <input id="q" type="search" placeholder="책 제목, 지은이, ISBN" autocomplete="off" enterkeyhint="search">
+        <button type="submit" class="btn">검색</button>
+      </form>
+
+      <div class="addmonth">
+        <span class="addmonth-label">읽은 달</span>
+        <div id="monthChips" class="chips" role="radiogroup" aria-label="책을 추가할 달"></div>
+      </div>
+
+      <p id="searchStatus" class="status" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+      <button id="more" class="more" type="button" hidden>결과 더 보기</button>
+    </section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>나의 2026 책장</h2>
+        <span id="shelfCount" class="count"></span>
+      </div>
+      <p class="hint">★을 누르면 올해의 책으로 골라져요. (최대 3권)</p>
+      <div id="shelf"></div>
+    </section>
+
+    <div class="cta-bar">
+      <button id="makeBtn" class="cta" type="button" disabled>책을 담아 주세요</button>
+    </div>
+  </section>
+
+  <!-- ───────── 결과 화면 ───────── -->
+  <section id="result" class="view" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="card" aria-selected="true">리캡 카드</button>
+      <button role="tab" data-tab="receipt" aria-selected="false">영수증</button>
+    </div>
+    <div id="cardWrap" class="panel"></div>
+    <div id="receiptWrap" class="panel" hidden></div>
+    <div class="result-actions">
+      <button id="saveBtn" class="cta" type="button">이미지 저장</button>
+      <button id="backBtn" class="ghost" type="button">책장 수정하기</button>
+    </div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-box">
+    <img id="modalImg" alt="저장할 리캡 이미지">
+    <p class="hint">이미지를 길게 눌러 저장하세요. (PC는 아래 버튼)</p>
+    <div class="modal-actions">
+      <a id="dlLink" class="btn" download="reading-recap-2026.png">파일로 저장</a>
+      <button id="closeModal" class="ghost" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

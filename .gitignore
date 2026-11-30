@@ -1,0 +1,10 @@
+# 키가 들어 있는 파일은 절대 올리지 않아요
+.env
+.env.*
+!.env.example
+
+# Vercel / 로컬 설정
+.vercel
+.claude
+.DS_Store
+node_modules
