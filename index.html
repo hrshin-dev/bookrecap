@@ -57,7 +57,7 @@
         <h2>나의 2026 책장</h2>
         <span id="shelfCount" class="count"></span>
       </div>
-      <p class="hint">★을 누르면 올해의 책으로 골라져요. (최대 3권)</p>
+      <p class="hint">★을 누르면 올해의 책으로 골라져요. (최대 3권)<br>국내·해외 태그는 자동으로 붙어요. 틀리면 태그를 눌러 바꿔 주세요.</p>
       <div id="shelf"></div>
     </section>
 
@@ -70,9 +70,11 @@
   <section id="result" class="view" hidden>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="card" aria-selected="true">리캡 카드</button>
+      <button role="tab" data-tab="pattern" aria-selected="false">독서 패턴</button>
       <button role="tab" data-tab="receipt" aria-selected="false">영수증</button>
     </div>
     <div id="cardWrap" class="panel"></div>
+    <div id="patternWrap" class="panel" hidden></div>
     <div id="receiptWrap" class="panel" hidden></div>
     <div class="result-actions">
       <button id="saveBtn" class="cta" type="button">이미지 저장</button>

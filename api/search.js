@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
     const documents = (j.documents || []).map((d) => ({
       title: d.title,
       authors: d.authors,
+      translators: d.translators,
       publisher: d.publisher,
       datetime: d.datetime,
       price: d.price,

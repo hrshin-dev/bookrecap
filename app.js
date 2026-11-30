@@ -5,6 +5,8 @@
   const STORE = 'bookrecap2026';
   const MAX_FAV = 3;
   const MONTHS_EN = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  const ORIGIN_LABEL = { domestic: '국내', foreign: '해외', '': '미분류' };
+  const ORIGIN_NEXT = { domestic: 'foreign', foreign: '', '': 'domestic' };
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -109,7 +111,17 @@
       year: (doc.datetime || '').slice(0, 4),
       price: doc.price > 0 ? doc.price : 0,
       cover: doc.thumbnail || '',
+      origin: guessOrigin(doc),
     };
+  }
+
+  // 국내/해외 작가 추측: 번역자가 있거나 저자 이름에 한글이 없으면 해외 작가로 봐요.
+  // 틀린 경우는 책장에서 태그를 눌러 바꿀 수 있어요.
+  function guessOrigin(doc) {
+    const authors = (doc.authors || []).join('');
+    if (!authors) return '';
+    if ((doc.translators || []).length) return 'foreign';
+    return /[가-힣]/.test(authors) ? 'domestic' : 'foreign';
   }
 
   function setStatus(msg, isErr = false) {
@@ -201,7 +213,14 @@
         ${byMonth[m].map((b) => `
           <div class="shelf-item" data-id="${esc(b.id)}">
             ${thumbHTML(b)}
-            <div class="meta"><div class="title">${esc(b.title)}</div><div class="sub">${esc(b.authors.join(', '))}</div></div>
+            <div class="meta">
+              <div class="title">${esc(b.title)}</div>
+              <div class="sub-row">
+                <button type="button" class="origin-tag" data-act="origin" data-origin="${b.origin || ''}"
+                  aria-label="국내/해외 작가 바꾸기, 지금: ${ORIGIN_LABEL[b.origin || '']}">${ORIGIN_LABEL[b.origin || '']}</button>
+                <span class="sub">${esc(b.authors.join(', '))}</span>
+              </div>
+            </div>
             <div class="shelf-ctrl">
               <select aria-label="읽은 달" data-act="month">${monthOpts(b.month)}</select>
               <button type="button" class="icon-btn star" data-act="fav" aria-pressed="${b.fav}" aria-label="올해의 책">${b.fav ? '★' : '☆'}</button>
@@ -228,6 +247,8 @@
       }
       b.fav = !b.fav;
       if (b.fav) b.favAt = Date.now();
+    } else if (btn.dataset.act === 'origin') {
+      b.origin = ORIGIN_NEXT[b.origin || ''];
     } else if (btn.dataset.act === 'del') {
       state.books = state.books.filter((x) => x !== b);
       toast(`『${b.title}』을(를) 뺐어요`);
@@ -336,6 +357,87 @@
       </div>`;
   }
 
+  // ───────── reading pattern ─────────
+  function authorRanking(books) {
+    const map = new Map();
+    books.forEach((b, i) => b.authors.forEach((name) => {
+      const e = map.get(name) || { name, books: [], first: i };
+      e.books.push(b);
+      map.set(name, e);
+    }));
+    return [...map.values()].sort((x, y) => y.books.length - x.books.length || x.first - y.first);
+  }
+
+  function originCounts(books) {
+    const c = { domestic: 0, foreign: 0, unknown: 0 };
+    books.forEach((b) => { c[b.origin === 'domestic' || b.origin === 'foreign' ? b.origin : 'unknown']++; });
+    return c;
+  }
+
+  function buildPattern() {
+    const books = sortedBooks();
+    const oc = originCounts(books);
+    const known = oc.domestic + oc.foreign;
+    const pct = (n) => (known ? Math.round((n / known) * 100) : 0);
+    const dPct = pct(oc.domestic);
+    const fPct = known ? 100 - dPct : 0;
+
+    const ranking = authorRanking(books);
+    const top = ranking.slice(0, 5);
+    const maxCount = top.length ? top[0].books.length : 1;
+    const topOf = (origin) => authorRanking(books.filter((b) => b.origin === origin))[0];
+    const topD = topOf('domestic');
+    const topF = topOf('foreign');
+    const nick = state.nick.trim();
+
+    const originHTML = known ? `
+      <div class="split">
+        <div><div class="lbl">DOMESTIC</div><div class="split-n dom">${dPct}<span>%</span></div><div class="stat-s">국내 작가 ${oc.domestic}권</div></div>
+        <div class="right"><div class="lbl">FOREIGN</div><div class="split-n for">${fPct}<span>%</span></div><div class="stat-s">해외 작가 ${oc.foreign}권</div></div>
+      </div>
+      <div class="split-bar">
+        ${oc.domestic ? `<div class="d" style="flex:${oc.domestic}"></div>` : ''}
+        ${oc.foreign ? `<div class="f" style="flex:${oc.foreign}"></div>` : ''}
+      </div>
+      ${oc.unknown ? `<div class="note">미분류 ${oc.unknown}권은 비율에서 뺐어요</div>` : ''}`
+      : '<div class="note">국내·해외가 표시된 책이 없어요. 책장에서 태그를 눌러 표시해 주세요.</div>';
+
+    const rankHTML = top.map((a, i) => `
+      <div class="rank">
+        <div class="rank-n">${i + 1}</div>
+        <div class="rank-mid">
+          <div class="rank-name">${esc(a.name)}</div>
+          <div class="rank-bar"><i style="width:${Math.max(8, (a.books.length / maxCount) * 100)}%"></i></div>
+        </div>
+        <div class="rank-right">
+          ${a.books.slice(0, 3).map((b) => `<div class="mini bgcover" style="${coverStyle(b, 80)}"></div>`).join('')}
+          <span class="rank-c">${a.books.length}권</span>
+        </div>
+      </div>`).join('');
+
+    return `
+      <div class="card" id="captureTarget">
+        <div class="card-top">
+          ${BOOK_SVG}
+          <div class="card-brand">READING PATTERN<small>${YEAR} · ${nick ? `${esc(nick)}의 독서 패턴` : 'WHO I READ'}</small></div>
+        </div>
+
+        <div class="sec-title">국내 작가 vs 해외 작가</div>
+        ${originHTML}
+
+        <div class="sec-title">많이 읽은 작가 TOP ${top.length}</div>
+        <div class="ranks">${rankHTML}</div>
+
+        <div class="stats">
+          <div class="stat"><div class="lbl">만난 작가</div><div class="stat-v">${ranking.length}명</div><div class="stat-s">작가당 ${(books.length / Math.max(1, ranking.length)).toFixed(1)}권</div></div>
+          <div class="stat"><div class="lbl">2권 이상 읽은 작가</div><div class="stat-v">${ranking.filter((a) => a.books.length > 1).length}명</div><div class="stat-s">${books.length}권 중</div></div>
+          <div class="stat"><div class="lbl">국내 작가 1위</div><div class="stat-v">${topD ? esc(topD.name) : '—'}</div><div class="stat-s">${topD ? `${topD.books.length}권` : '&nbsp;'}</div></div>
+          <div class="stat"><div class="lbl">해외 작가 1위</div><div class="stat-v">${topF ? esc(topF.name) : '—'}</div><div class="stat-s">${topF ? `${topF.books.length}권` : '&nbsp;'}</div></div>
+        </div>
+        <div class="card-foot"><span>#${YEAR}독서결산</span><span>READING RECAP ${YEAR}</span></div>
+      </div>`;
+  }
+
   // ───────── receipt ─────────
   const won = (n) => `₩${n.toLocaleString('ko-KR')}`;
 
@@ -378,6 +480,9 @@
         <hr class="rc-rule">
         <div class="rc-sum"><span>ITEMS</span><span>${books.length}권</span></div>
         <div class="rc-sum"><span>MONTHS</span><span>${s.activeMonths}/12</span></div>
+        ${(() => { const oc = originCounts(books); return oc.domestic + oc.foreign
+          ? `<div class="rc-sum"><span>DOMESTIC / FOREIGN</span><span>${oc.domestic} / ${oc.foreign}</span></div>` : ''; })()}
+        <div class="rc-sum"><span>AUTHORS</span><span>${authorRanking(books).length}명</span></div>
         <div class="rc-sum total"><span>TOTAL</span><span>${won(total)}</span></div>
         ${priced.length < books.length ? `<div class="rc-sum" style="font-size:10px;color:#6e665b"><span>* 정가 정보가 없는 책 ${books.length - priced.length}권 제외</span><span></span></div>` : ''}
         ${favs.length ? `<hr class="rc-rule"><div class="rc-sum" style="margin-bottom:4px"><span>BEST OF ${YEAR}</span><span></span></div>
@@ -393,6 +498,7 @@
 
   function showResult() {
     $('cardWrap').innerHTML = buildCard();
+    $('patternWrap').innerHTML = buildPattern();
     $('receiptWrap').innerHTML = buildReceipt();
     selectTab(currentTab);
     $('edit').hidden = true;
@@ -403,8 +509,7 @@
   function selectTab(tab) {
     currentTab = tab;
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-    $('cardWrap').hidden = tab !== 'card';
-    $('receiptWrap').hidden = tab !== 'receipt';
+    ['card', 'pattern', 'receipt'].forEach((t) => { $(`${t}Wrap`).hidden = t !== tab; });
   }
 
   document.querySelector('.tabs').addEventListener('click', (e) => {
@@ -420,7 +525,7 @@
 
   // ───────── image save ─────────
   $('saveBtn').addEventListener('click', async () => {
-    const panel = currentTab === 'card' ? $('cardWrap') : $('receiptWrap');
+    const panel = $(`${currentTab}Wrap`);
     const target = panel.querySelector('#captureTarget');
     if (!target || typeof html2canvas !== 'function') { toast('이미지를 만들 수 없어요'); return; }
     const btn = $('saveBtn');

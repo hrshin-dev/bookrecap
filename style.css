@@ -9,6 +9,8 @@
   --accent: #b5452b;
   --accent-soft: #f1dcd3;
   --star: #d79a1e;
+  --foreign: #2f6b52;
+  --foreign-soft: #e1ece5;
   --serif: "Noto Serif KR", "Apple Myungjo", serif;
   --sans: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif;
   --mono: "IBM Plex Mono", "Noto Sans KR", ui-monospace, monospace;
@@ -130,7 +132,7 @@ textarea { resize: none; }
 
 /* ── result ── */
 #result { padding-top: 20px; }
-.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--paper-2); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--paper-2); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
 .tabs button { border: 0; background: transparent; border-radius: 9px; min-height: 40px; color: var(--ink-2); }
 .tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .panel { display: flex; justify-content: center; }
@@ -176,6 +178,37 @@ textarea { resize: none; }
 .stat-v { font-size: 13px; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat-s { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 14px; letter-spacing: .06em; }
+
+/* ── origin tag (shelf) ── */
+.sub-row { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; }
+.origin-tag {
+  flex: none; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+  border-radius: 999px; font-size: 11px; font-weight: 700; padding: 0 8px; min-height: 24px;
+}
+.origin-tag[data-origin="domestic"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.origin-tag[data-origin="foreign"] { background: var(--foreign-soft); border-color: transparent; color: var(--foreign); }
+
+/* ── reading pattern card ── */
+.split { display: flex; justify-content: space-between; align-items: flex-end; }
+.split .right { text-align: right; }
+.split-n { font-family: var(--serif); font-weight: 900; font-size: 46px; line-height: 1; margin: 6px 0 3px; }
+.split-n span { font-size: 16px; margin-left: 2px; }
+.split-n.dom { color: var(--accent); }
+.split-n.for { color: var(--foreign); }
+.split-bar { display: flex; gap: 2px; height: 12px; margin-top: 10px; border-radius: 2px; overflow: hidden; }
+.split-bar .d { background: var(--accent); }
+.split-bar .f { background: var(--foreign); }
+.note { font-size: 10.5px; color: var(--muted); margin-top: 6px; }
+.ranks { border-top: 1px solid var(--ink); }
+.rank { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.rank-n { font-family: var(--serif); font-weight: 900; font-size: 18px; color: var(--accent); text-align: center; }
+.rank-mid { min-width: 0; }
+.rank-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-bar { height: 4px; background: var(--paper-2); border-radius: 2px; margin-top: 5px; }
+.rank-bar i { display: block; height: 100%; background: var(--ink); border-radius: 2px; }
+.rank-right { display: flex; align-items: center; justify-content: flex-end; gap: 3px; width: 104px; }
+.mini { width: 18px; aspect-ratio: 1 / 1.45; border-radius: 1.5px; }
+.rank-c { font-family: var(--mono); font-size: 11px; font-weight: 600; margin-left: 6px; white-space: nowrap; }
 
 /* ── receipt (saved as image) ── */
 .receipt {
