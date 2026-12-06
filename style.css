@@ -180,8 +180,8 @@ textarea { resize: none; }
 .sec-title { font-size: 12px; font-weight: 700; margin: 16px 0 8px; }
 .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; align-items: end; }
 .bar-col { display: flex; flex-direction: column; align-items: stretch; }
-.bar-stack { height: 150px; display: flex; flex-direction: column-reverse; gap: 2px; }
-.tile { width: 100%; border-radius: 1.5px; flex: none; }
+.bar-stack { min-height: 60px; display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+.tile { width: 100%; aspect-ratio: 1 / 1.45; border-radius: 1.5px; flex: none; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
 .bar-n { font-family: var(--mono); font-size: 9px; text-align: center; color: var(--accent); font-weight: 600; height: 12px; }
 .bar-m { font-family: var(--mono); font-size: 8.5px; text-align: center; color: var(--muted); border-top: 1px solid var(--ink); padding-top: 3px; margin-top: 3px; }
 

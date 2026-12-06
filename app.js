@@ -513,14 +513,16 @@
     const feature = favs[0] || s.topRated[0] || s.books[n - 1];
     const nick = state.nick.trim();
 
-    // 월별 막대: 가장 많은 달이 150px 안에 들어가도록 타일 높이 계산
-    const STACK = 150, GAP = 2;
-    const tileH = Math.max(3, Math.min(34, Math.floor((STACK - GAP * (s.peak - 1)) / Math.max(1, s.peak))));
+    // 월별 막대: 표지를 원래 비율(가로 1 : 세로 1.45)로 쌓아요. 잘리지 않게 높이를 줄이는 대신,
+    // 가장 많은 달의 탑이 너무 높아지면(약 440px 넘게) 표지 폭을 같은 비율로 줄여요.
+    const COL_W = 27, MAX_STACK = 440;
+    const towerH = s.peak * (COL_W * 1.45 + 2);
+    const tileW = Math.max(40, Math.min(100, Math.floor((MAX_STACK / towerH) * 100)));
     const byMonth = Array.from({ length: 12 }, () => []);
     s.books.forEach((b) => byMonth[b.month - 1].push(b));
     const bars = byMonth.map((list, i) => `
       <div class="bar-col">
-        <div class="bar-stack">${list.map((b) => `<div class="tile bgcover" style="height:${tileH}px;${coverStyle(b, 80)}"></div>`).join('')}</div>
+        <div class="bar-stack">${list.map((b) => `<div class="tile bgcover" style="width:${tileW}%;${coverStyle(b, 120)}"></div>`).join('')}</div>
         <div class="bar-n">${list.length || ''}</div>
         <div class="bar-m">${MONTHS_EN[i]}</div>
       </div>`).join('');
