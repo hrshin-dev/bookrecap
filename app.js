@@ -73,6 +73,44 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
   }
 
+  // ───────── 색 테마 ─────────
+  const THEMES = [
+    { id: 'peach', name: '힙하게', colors: ['#e9be9f', '#b46592', '#22b38f'], meta: '#f4d3bd' },
+    { id: 'cream', name: '따뜻하게', colors: ['#f8f2d6', '#282828', '#d0621a'], meta: '#f8f2d6' },
+    { id: 'cobalt', name: '대비', colors: ['#1c54d9', '#050815', '#fce057'], meta: '#1c54d9' },
+    { id: 'brown', name: '신비롭게', colors: ['#342929', '#e9fd72', '#b090fb'], meta: '#2a2121' },
+  ];
+  const THEME_STORE = 'bookrecap_theme';
+  const currentTheme = () => {
+    const t = document.documentElement.dataset.theme;
+    return THEMES.some((x) => x.id === t) ? t : THEMES[0].id;
+  };
+
+  function renderThemePickers() {
+    const cur = currentTheme();
+    document.querySelectorAll('.theme-picker').forEach((el) => {
+      el.innerHTML = THEMES.map((t) => `
+        <button type="button" class="theme-opt" role="radio" data-theme-id="${t.id}" aria-checked="${t.id === cur}"
+          aria-label="${t.name} 테마">
+          <span class="dots" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+          ${t.name}
+        </button>`).join('');
+    });
+  }
+
+  function setTheme(id) {
+    const t = THEMES.find((x) => x.id === id) || THEMES[0];
+    document.documentElement.dataset.theme = t.id;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.meta);
+    lsSet(THEME_STORE, t.id);
+    renderThemePickers();
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.theme-opt');
+    if (b) setTheme(b.dataset.themeId);
+  });
+
   // ───────── inputs ─────────
   $('nick').value = state.nick;
   $('memo').value = state.memo;
@@ -707,7 +745,7 @@
         <div class="rc-sum"><span>AUTHORS</span><span>${authorRanking(books).length}명</span></div>
         ${s.rated.length ? `<div class="rc-sum"><span>AVG RATING</span><span>★ ${s.avgRating.toFixed(1)}</span></div>` : ''}
         <div class="rc-sum total"><span>TOTAL</span><span>${won(total)}</span></div>
-        ${priced.length < books.length ? `<div class="rc-sum" style="font-size:10px;color:#6e665b"><span>* 정가 정보가 없는 책 ${books.length - priced.length}권 제외</span><span></span></div>` : ''}
+        ${priced.length < books.length ? `<div class="rc-sum" style="font-size:10px;color:var(--rc-muted)"><span>* 정가 정보가 없는 책 ${books.length - priced.length}권 제외</span><span></span></div>` : ''}
         ${favs.length ? `<hr class="rc-rule"><div class="rc-sum" style="margin-bottom:4px"><span>BEST OF ${YEAR}</span><span></span></div>
           <div class="rc-best">${favs.map((b) => `★ ${esc(b.title)}`).join('<br>')}</div>` : ''}
         ${memo ? `<hr class="rc-rule"><div class="rc-memo">${esc(memo)}</div>` : ''}
@@ -783,6 +821,7 @@
 
   // ───────── init ─────────
   if (location.protocol === 'file:') $('fileNotice').hidden = false;
+  setTheme(currentTheme());
   renderMonthChips();
   renderShelf();
 })();
