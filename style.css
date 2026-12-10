@@ -26,14 +26,15 @@
   color-scheme: light;
 }
 [data-theme="cobalt"] {
-  --paper: #1c54d9; --paper-2: #1647bd; --card: #0b0f1c;
-  --ink: #ffffff; --ink-2: #dce5ff; --muted: #c3d2ff; --line: #4a6fd0;
-  --accent: #fce057; --on-accent: #0b0f1c; --accent-soft: rgba(252, 224, 87, .2);
-  --foreign: #8fb0ff; --foreign-soft: rgba(255, 255, 255, .16);
-  --dom-tag-bg: rgba(252, 224, 87, .22); --dom-tag-fg: #fce057; --for-tag-bg: rgba(255, 255, 255, .16); --for-tag-fg: #ffffff;
-  --star: #fce057;
-  --rc-bg: #ffffff; --rc-ink: #0b0f1c; --rc-muted: #5c6478;
-  color-scheme: dark;
+  /* 흰 바탕 + 코발트 포인트, 레몬은 해외 작가·태그 같은 두 번째 포인트 */
+  --paper: #ffffff; --paper-2: #edf1fb; --card: #f6f8fe;
+  --ink: #0b0f1c; --ink-2: #2c3347; --muted: #5f6880; --line: #d5dcee;
+  --accent: #1c54d9; --on-accent: #ffffff; --accent-soft: #e1e9fc;
+  --foreign: #0b0f1c; --foreign-fill: #fce057; --foreign-soft: #fff6c7;
+  --dom-tag-bg: #e1e9fc; --dom-tag-fg: #1c54d9; --for-tag-bg: #fce057; --for-tag-fg: #0b0f1c;
+  --star: #1c54d9;
+  --rc-bg: #ffffff; --rc-ink: #0b0f1c; --rc-muted: #5f6880;
+  color-scheme: light;
 }
 [data-theme="brown"] {
   --paper: #2a2121; --paper-2: #3a2e2e; --card: #342929;
@@ -266,7 +267,7 @@ textarea { resize: none; }
 .split-n.for { color: var(--foreign); }
 .split-bar { display: flex; gap: 2px; height: 12px; margin-top: 10px; border-radius: 2px; overflow: hidden; }
 .split-bar .d { background: var(--accent); }
-.split-bar .f { background: var(--foreign); }
+.split-bar .f { background: var(--foreign-fill, var(--foreign)); }
 .note { font-size: 10.5px; color: var(--muted); margin-top: 6px; }
 .ranks { border-top: 1px solid var(--ink); }
 .rank { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }

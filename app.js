@@ -77,7 +77,7 @@
   const THEMES = [
     { id: 'peach', name: '힙하게', colors: ['#e9be9f', '#b46592', '#22b38f'], meta: '#f4d3bd' },
     { id: 'cream', name: '따뜻하게', colors: ['#f8f2d6', '#282828', '#d0621a'], meta: '#f8f2d6' },
-    { id: 'cobalt', name: '대비', colors: ['#1c54d9', '#050815', '#fce057'], meta: '#1c54d9' },
+    { id: 'cobalt', name: '대비', colors: ['#1c54d9', '#050815', '#fce057'], meta: '#ffffff' },
     { id: 'brown', name: '신비롭게', colors: ['#342929', '#e9fd72', '#b090fb'], meta: '#2a2121' },
   ];
   const THEME_STORE = 'bookrecap_theme';
