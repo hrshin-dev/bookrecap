@@ -38,14 +38,15 @@
   color-scheme: light;
 }
 [data-theme="brown"] {
-  --paper: #2a2121; --paper-2: #3a2e2e; --card: #342929;
-  --ink: #f5f0e6; --ink-2: #d8cfc4; --muted: #ab9e96; --line: #4e4040;
-  --accent: #e3f96a; --on-accent: #2a2121; --accent-soft: rgba(227, 249, 106, .14);
-  --foreign: #b597ff; --foreign-soft: rgba(181, 151, 255, .18);
-  --dom-tag-bg: rgba(227, 249, 106, .16); --dom-tag-fg: #e3f96a; --for-tag-bg: rgba(181, 151, 255, .2); --for-tag-fg: #c9b3ff;
-  --star: #e3f96a;
-  --rc-bg: #f5f0e6; --rc-ink: #2a2121; --rc-muted: #6e625c;
-  color-scheme: dark;
+  /* 밝은 크림 바탕 + 다크 브라운은 글자·버튼·숫자 포인트, 라임과 라벤더는 채움 색으로 */
+  --paper: #f5f0e6; --paper-2: #e9e1d3; --card: #fbf8f1;
+  --ink: #2a2121; --ink-2: #4e4242; --muted: #7d706a; --line: #ddd3c4;
+  --accent: #342929; --on-accent: #e3f96a; --accent-soft: #f1f8c6;
+  --foreign: #6a4bd1; --foreign-fill: #b597ff; --foreign-soft: #e8e0ff;
+  --dom-tag-bg: #e3f96a; --dom-tag-fg: #2a2121; --for-tag-bg: #e3dbff; --for-tag-fg: #4f34b0;
+  --star: #6a4bd1;
+  --rc-bg: #fffdf7; --rc-ink: #2a2121; --rc-muted: #6e625c;
+  color-scheme: light;
 }
 :root {
   --serif: "Noto Serif KR", "Apple Myungjo", serif;
