@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <meta name="theme-color" content="#f4d3bd">
+  <meta name="theme-color" content="#ffffff">
   <script>
     // 고른 색 테마를 화면이 그려지기 전에 적용해요. (깜빡임 방지)
     try { var t = localStorage.getItem('bookrecap_theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -32,7 +32,7 @@
       <h1>READING RECAP</h1>
       <p class="hero-year">2026</p>
       <p class="hero-lead">2026년, 어떤 책들과 함께하셨나요?<br>읽은 책을 찾아 담고 한 해의 독서를 결산해 보세요.</p>
-      <div class="theme-picker" role="radiogroup" aria-label="색 테마"></div>
+      <div class="theme-picker"></div>
     </header>
 
     <div class="field">
@@ -101,7 +101,7 @@
 
   <!-- ───────── 결과 화면 ───────── -->
   <section id="result" class="view" hidden>
-    <div class="theme-picker" role="radiogroup" aria-label="색 테마"></div>
+    <div class="theme-picker"></div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="card" aria-selected="true">리캡 카드</button>
       <button role="tab" data-tab="pattern" aria-selected="false">독서 패턴</button>

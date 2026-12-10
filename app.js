@@ -74,10 +74,11 @@
   }
 
   // ───────── 색 테마 ─────────
+  // 순서대로 드롭다운에 나와요. 첫 번째가 기본 테마예요.
   const THEMES = [
-    { id: 'peach', name: '힙하게', colors: ['#e9be9f', '#b46592', '#22b38f'], meta: '#f4d3bd' },
-    { id: 'cream', name: '따뜻하게', colors: ['#f8f2d6', '#282828', '#d0621a'], meta: '#f8f2d6' },
     { id: 'cobalt', name: '대비', colors: ['#1c54d9', '#050815', '#fce057'], meta: '#ffffff' },
+    { id: 'peach', name: '힙하게', colors: ['#e9be9f', '#b46592', '#22b38f'], meta: '#fffaf6' },
+    { id: 'cream', name: '따뜻하게', colors: ['#f8f2d6', '#282828', '#d0621a'], meta: '#f8f2d6' },
     { id: 'brown', name: '신비롭게', colors: ['#342929', '#e9fd72', '#b090fb'], meta: '#2a2121' },
   ];
   const THEME_STORE = 'bookrecap_theme';
@@ -85,16 +86,26 @@
     const t = document.documentElement.dataset.theme;
     return THEMES.some((x) => x.id === t) ? t : THEMES[0].id;
   };
+  const dotsHTML = (t) => `<span class="dots" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
 
   function renderThemePickers() {
-    const cur = currentTheme();
+    const cur = THEMES.find((t) => t.id === currentTheme());
     document.querySelectorAll('.theme-picker').forEach((el) => {
-      el.innerHTML = THEMES.map((t) => `
-        <button type="button" class="theme-opt" role="radio" data-theme-id="${t.id}" aria-checked="${t.id === cur}"
-          aria-label="${t.name} 테마">
-          <span class="dots" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-          ${t.name}
-        </button>`).join('');
+      el.innerHTML = `
+        <button type="button" class="theme-btn" aria-haspopup="listbox" aria-expanded="false"
+          aria-label="색 테마 바꾸기 (지금: ${cur.name})" title="색 테마">${dotsHTML(cur)}</button>
+        <ul class="theme-menu" role="listbox" aria-label="색 테마" hidden>
+          ${THEMES.map((t) => `<li><button type="button" class="theme-opt" role="option" data-theme-id="${t.id}"
+            aria-selected="${t.id === cur.id}" aria-label="${t.name}" title="${t.name}">${dotsHTML(t)}</button></li>`).join('')}
+        </ul>`;
+    });
+  }
+
+  function closeThemeMenus(except) {
+    document.querySelectorAll('.theme-picker').forEach((el) => {
+      if (el === except) return;
+      el.querySelector('.theme-menu').hidden = true;
+      el.querySelector('.theme-btn').setAttribute('aria-expanded', 'false');
     });
   }
 
@@ -107,8 +118,28 @@
   }
 
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('.theme-opt');
-    if (b) setTheme(b.dataset.themeId);
+    const opt = e.target.closest('.theme-opt');
+    if (opt) {
+      const picker = opt.closest('.theme-picker');
+      const idx = [...document.querySelectorAll('.theme-picker')].indexOf(picker);
+      setTheme(opt.dataset.themeId);
+      document.querySelectorAll('.theme-picker .theme-btn')[idx]?.focus();
+      return;
+    }
+    const btn = e.target.closest('.theme-btn');
+    if (btn) {
+      const picker = btn.closest('.theme-picker');
+      const menu = picker.querySelector('.theme-menu');
+      closeThemeMenus(picker);
+      menu.hidden = !menu.hidden;
+      btn.setAttribute('aria-expanded', String(!menu.hidden));
+      if (!menu.hidden) menu.querySelector('[aria-selected="true"]')?.focus();
+      return;
+    }
+    closeThemeMenus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeThemeMenus();
   });
 
   // ───────── inputs ─────────
