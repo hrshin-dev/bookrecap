@@ -81,7 +81,8 @@
     { id: 'cream', name: '따뜻하게', colors: ['#f8f2d6', '#282828', '#d0621a'], meta: '#f8f2d6' },
     { id: 'brown', name: '신비롭게', colors: ['#342929', '#e9fd72', '#b090fb'], meta: '#f5f0e6' },
   ];
-  const THEME_STORE = 'bookrecap_theme';
+  // 직접 고른 테마만 저장해요. (예전 버전이 자동으로 저장한 값은 무시하려고 키 이름을 바꿨어요)
+  const THEME_STORE = 'bookrecap_theme_choice';
   const currentTheme = () => {
     const t = document.documentElement.dataset.theme;
     return THEMES.some((x) => x.id === t) ? t : THEMES[0].id;
@@ -109,11 +110,11 @@
     });
   }
 
-  function setTheme(id) {
+  function setTheme(id, save) {
     const t = THEMES.find((x) => x.id === id) || THEMES[0];
     document.documentElement.dataset.theme = t.id;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t.meta);
-    lsSet(THEME_STORE, t.id);
+    if (save) lsSet(THEME_STORE, t.id);
     renderThemePickers();
   }
 
@@ -122,7 +123,7 @@
     if (opt) {
       const picker = opt.closest('.theme-picker');
       const idx = [...document.querySelectorAll('.theme-picker')].indexOf(picker);
-      setTheme(opt.dataset.themeId);
+      setTheme(opt.dataset.themeId, true);
       document.querySelectorAll('.theme-picker .theme-btn')[idx]?.focus();
       return;
     }
