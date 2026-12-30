@@ -638,7 +638,7 @@
           <div class="stat"><div class="lbl">독서한 달</div><div class="stat-v">${s.activeMonths} / 12개월</div><div class="stat-s">월평균 ${(n / 12).toFixed(1)}권</div></div>
           <div class="stat"><div class="lbl">첫 책</div><div class="stat-v">${esc(first.title)}</div><div class="stat-s">${first.month}월 · ${esc(first.authors.join(', '))}</div></div>
           <div class="stat"><div class="lbl">마지막 책</div><div class="stat-v">${esc(last.title)}</div><div class="stat-s">${last.month}월 · ${esc(last.authors.join(', '))}</div></div>
-          ${s.rated.length ? `
+          ${s.rated.length && !state.hideRating ? `
           <div class="stat"><div class="lbl">평균 별점</div><div class="stat-v">★ ${s.avgRating.toFixed(1)}</div><div class="stat-s">${s.rated.length}권 평가</div></div>
           <div class="stat"><div class="lbl">최고 별점</div><div class="stat-v">${esc(s.topRated[0].title)}</div><div class="stat-s">★ ${s.maxRating.toFixed(1)}${s.topRated.length > 1 ? ` · 외 ${s.topRated.length - 1}권` : ''}</div></div>` : ''}
           ${s.topAuthor && s.topAuthor[1] > 1
@@ -766,7 +766,7 @@
         ${books.map((b, i) => `
           <div class="rc-line">
             <span>${String(i + 1).padStart(2, '0')}</span>
-            <span><div class="rc-t">${esc(b.title)}</div><div class="rc-a">${esc(b.authors.join(', '))} · ${b.month}월${b.rating ? ` · ★${b.rating.toFixed(1)}` : ''}</div></span>
+            <span><div class="rc-t">${esc(b.title)}</div><div class="rc-a">${esc(b.authors.join(', '))} · ${b.month}월${b.rating && !state.hideRating ? ` · ★${b.rating.toFixed(1)}` : ''}</div></span>
             <span class="rc-p">${b.price ? won(b.price) : '-'}</span>
           </div>`).join('')}
         <hr class="rc-rule">
@@ -775,7 +775,7 @@
         ${(() => { const oc = originCounts(books); return oc.domestic + oc.foreign
           ? `<div class="rc-sum"><span>DOMESTIC / FOREIGN</span><span>${oc.domestic} / ${oc.foreign}</span></div>` : ''; })()}
         <div class="rc-sum"><span>AUTHORS</span><span>${authorRanking(books).length}명</span></div>
-        ${s.rated.length ? `<div class="rc-sum"><span>AVG RATING</span><span>★ ${s.avgRating.toFixed(1)}</span></div>` : ''}
+        ${s.rated.length && !state.hideRating ? `<div class="rc-sum"><span>AVG RATING</span><span>★ ${s.avgRating.toFixed(1)}</span></div>` : ''}
         <div class="rc-sum total"><span>TOTAL</span><span>${won(total)}</span></div>
         ${priced.length < books.length ? `<div class="rc-sum" style="font-size:10px;color:var(--rc-muted)"><span>* 정가 정보가 없는 책 ${books.length - priced.length}권 제외</span><span></span></div>` : ''}
         ${favs.length ? `<hr class="rc-rule"><div class="rc-sum" style="margin-bottom:4px"><span>BEST OF ${YEAR}</span><span></span></div>
@@ -789,10 +789,17 @@
   // ───────── result view ─────────
   let currentTab = 'card';
 
-  function showResult() {
+  function renderResult() {
     $('cardWrap').innerHTML = buildCard();
     $('patternWrap').innerHTML = buildPattern();
     $('receiptWrap').innerHTML = buildReceipt();
+  }
+
+  function showResult() {
+    renderResult();
+    // 별점이 있는 책이 하나도 없으면 숨길 것도 없으니 체크박스를 감춰요.
+    $('hideRatingLabel').hidden = !state.books.some((b) => b.rating > 0);
+    $('hideRating').checked = !!state.hideRating;
     selectTab(currentTab);
     $('edit').hidden = true;
     $('result').hidden = false;
@@ -810,6 +817,11 @@
     if (b) selectTab(b.dataset.tab);
   });
   $('makeBtn').addEventListener('click', showResult);
+  $('hideRating').addEventListener('change', (e) => {
+    state.hideRating = e.target.checked;
+    save();
+    renderResult();
+  });
   $('backBtn').addEventListener('click', () => {
     $('result').hidden = true;
     $('edit').hidden = false;

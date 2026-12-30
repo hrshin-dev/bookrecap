@@ -77,7 +77,10 @@ button { cursor: pointer; }
 /* ── theme picker ── */
 .theme-picker { position: relative; display: flex; justify-content: flex-end; }
 .hero .theme-picker { position: absolute; top: 14px; right: 0; }
-#result .theme-picker { margin: 0 0 10px; }
+.result-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.result-top .theme-picker { margin-left: auto; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .theme-btn {
   display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px 0 12px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-2);
